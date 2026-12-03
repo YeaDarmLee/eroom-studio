@@ -1,7 +1,8 @@
-"""이룸 스튜디오 뮬 홍보 이미지 테마 5종 (V1/V2 공용). 색만 다른 게 아니라 구조(섹션 순서·배치)가 전부 다르다.
+"""이룸 스튜디오 뮬 홍보 이미지 테마 8종 (V1/V2 공용). 색만 다른 게 아니라 구조(섹션 순서·배치)가 전부 다르다.
 
 render(theme, branch, today, rooms, next_date=None, img_root=None) -> 완성된 HTML 문자열
   theme  : lookbook(사진 중심 룩북) / bento(벤토 그리드) / statement(큰 문장) / gutter(좌측 라벨 에디토리얼) / chat(상담 대화)
+         / route(찾아오는 길 타임라인) / blocks(컬러 블록) / vertical(세로쓰기)
   branch : samsung, hongdae ... (branch_content.BRANCHES 의 키)
   rooms  : API available_rooms (floor, name, area, price, description). 비어 있으면 만실 안내로 대체.
 폰트(이 PC 설치분): Paperlogy, KoPub, Noto Sans KR, Bahnschrift, Segoe UI Variable. 없으면 맑은 고딕으로 대체.
@@ -97,12 +98,16 @@ def _gallery(ctx, imgs, cls="gal"):
             cur, tot = [], 0.0
     if cur:
         rows.append(cur)
-    out = "".join('<div class="gr">' + "".join(
-        f'<div style="flex:{ar:.3f} 1 0"><img src="{_uri(ctx, fn)}" alt=""></div>' for fn, ar in row) + '</div>' for row in rows)
+    def _row(row):
+        tot = sum(ar for _, ar in row)
+        solo = len(row) == 1 and tot < 1.2  # 세로 사진 한 장: 전폭으로 늘리되 높이는 제한
+        return (f'<div class="gr{" solo" if solo else ""}">' + "".join(
+            f'<div style="flex:{ar / tot:.3f} 1 0"><img src="{_uri(ctx, fn)}" alt=""></div>' for fn, ar in row) + '</div>')
+    out = "".join(_row(r) for r in rows)
     return f'<div class="{cls}">{out}</div>'
 
 
-GAL = ".gal{display:flex;flex-direction:column;gap:var(--gap,6px)}.gr{display:flex;gap:var(--gap,6px)}.gr>div{min-width:0;display:flex}.gr img{width:100%;height:100%;object-fit:cover;display:block}"
+GAL = ".gal{display:flex;flex-direction:column;gap:var(--gap,6px)}.gr{display:flex;gap:var(--gap,6px)}.gr>div{min-width:0;display:flex}.gr img{width:100%;height:100%;object-fit:cover;display:block}.gr.solo{height:520px}"
 
 
 def _occ(ctx):
@@ -464,7 +469,194 @@ body{font-family:$ui;color:#1B2233}
     return _page(css, body, "#C9D2DD")
 
 
-THEMES = {"lookbook": lookbook, "bento": bento, "statement": statement, "gutter": gutter, "chat": chat}
+# ═════════════════════ 6. route · 찾아오는 길 타임라인 ═════════════════════
+# 역 → 도착 → 빈방 → 룸 안 → 건물 → 혜택/보증금 → 문의. 실제로 이어지는 순서라서 세로 레일에 마디로 꿴다.
+def route(ctx):
+    b, rooms = ctx["b"], ctx["rooms"]
+    hero = _hero(ctx)
+    rest = _rest(ctx, hero)
+    nl, nn, nm = _nearest(ctx)
+    others = [s for s in b["stations"] if s != (nl, nn, nm)]
+    chips = "".join(
+        f'<span class="chip"><i style="background:{LINE_COLOR.get(l, "#888")}"></i>{esc(n)}역 {m}분</span>' for l, n, m in others)
+    if rooms:
+        rr = "".join(
+            f'<div class="rm"><div><b>{_floor(r)} {_name(r)}</b><span>{_area(r)}㎡</span><p>{_desc(r)}</p></div>'
+            f'<div class="pr">{_price(r)[0]}<small>{_price(r)[1]}</small></div></div>' for r in rooms)
+        rooms_html = rr
+    else:
+        t, d, n = _occ(ctx)
+        rooms_html = f'<div class="oc"><b>{esc(t)}</b><p>{esc(d)}</p><small>{esc(n)}</small></div>'
+    ben = ""
+    for lab, val in b["benefits"]:
+        main, ex = _benefit(val)
+        ben += (f'<div class="bv"><span>{esc(lab)}</span><b>{esc(main)}</b>' + (f'<u>{esc(ex)}</u>' if ex else '') + '</div>')
+    lst = lambda L: "".join(f'<li><b>{esc(t)}</b><p>{esc(d)}</p></li>' for t, d in L)
+    k = (len(rest) + 1) // 2
+    g1 = _gallery(ctx, rest[:k]) if rest[:k] else ""
+    g2 = _gallery(ctx, rest[k:]) if rest[k:] else ""
+    css = T("""
+body{font-family:$sans;color:#0B2E38}
+.w{max-width:720px;margin:0 auto;padding:34px 30px 44px;background:#EAF1F4;border-radius:30px}
+.hd{padding:0 0 38px 2px}.hd span{font-size:17px;font-weight:700;color:#4F7380}.hd h1{font-family:$paper;font-weight:800;font-size:112px;letter-spacing:-.07em;line-height:1.05;margin:4px 0 8px}.hd em{font-style:normal;font-size:14px;color:#6F8B96}
+.tl{position:relative}.tl:before{content:"";position:absolute;left:25px;top:14px;bottom:14px;width:4px;border-radius:2px;background:#B7CCD5}
+.st{position:relative;padding:0 0 50px 84px}.st:last-child{padding-bottom:0}
+.nd{position:absolute;left:10px;top:0;width:34px;height:34px;border-radius:50%;border:8px solid #EAF1F4;box-shadow:0 0 0 3px currentColor;background:currentColor}
+.st h2{font-family:$paper;font-weight:800;font-size:30px;letter-spacing:-.05em;line-height:1.25;margin:0 0 14px}.st h2 u{text-decoration:none;font-size:14px;font-weight:700;color:#fff;border-radius:99px;padding:3px 11px;margin-left:10px;vertical-align:4px;letter-spacing:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:#fff;border-radius:99px;padding:8px 16px 8px 12px;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}.chip i{width:10px;height:10px;border-radius:50%}
+.hero{display:block;width:100%;height:320px;object-fit:cover;border-radius:20px;margin-bottom:18px}
+.intro{font-size:16.5px;line-height:1.8;word-break:keep-all;color:#1F4452}
+.box{background:#fff;border-radius:20px;padding:6px 24px}
+.rm{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid #E1EAEE}.rm:last-child{border:0}
+.rm b{font-family:$paper;font-weight:800;font-size:22px;letter-spacing:-.04em}.rm span{font-size:14px;color:#6F8B96;margin-left:10px}.rm p{font-size:14px;color:#4F7380;margin-top:3px}
+.pr{font-family:$num;font-size:40px;font-weight:700;color:#0E8C8C;letter-spacing:-.02em;white-space:nowrap}.pr small{font-family:$sans;font-size:14px;color:#0B2E38;margin-left:3px;font-weight:400}
+.oc{padding:22px 0}.oc b{font-family:$paper;font-weight:800;font-size:22px}.oc p{margin:8px 0 6px;font-size:16px}.oc small{color:#6F8B96;font-size:13px}
+.ph{margin-top:16px}.ph .gal{--gap:6px}.ph img{border-radius:12px}
+.lst{list-style:none;padding:0}.lst li{padding:12px 0;border-bottom:1px solid #D4E2E7}.lst li:first-child{padding-top:0}.lst b{font-size:16.5px;font-weight:700}.lst p{font-size:14px;line-height:1.6;color:#4F7380;margin-top:2px;word-break:keep-all}
+.map{font-size:14px;line-height:1.6;color:#4F7380;margin-top:12px;background:#fff;border-radius:12px;padding:12px 14px}
+.bd{font-size:14px;color:#4F7380;line-height:1.6;margin-bottom:10px}
+.bv{display:flex;align-items:baseline;gap:12px;background:#fff;border-radius:16px;padding:14px 20px;margin-bottom:8px}.bv span{font-size:14px;color:#6F8B96;width:78px}.bv b{font-family:$paper;font-weight:800;font-size:26px;letter-spacing:-.04em}.bv u{text-decoration:none;font-size:12.5px;font-weight:700;background:#0E8C8C;color:#fff;border-radius:99px;padding:2px 10px}
+.dep{font-size:17px;line-height:1.7;margin-top:14px}.dep b{font-family:$paper;font-weight:800;font-size:24px;letter-spacing:-.04em;color:#0E8C8C}
+.ct{background:#0B2E38;color:#fff;border-radius:22px;padding:26px 28px}.ct small{display:block;font-size:13px;color:#9CB8C2}.ct b{font-family:$num;font-size:38px;font-weight:700;letter-spacing:-.02em;display:block;margin-bottom:12px}.ct p{font-size:14px;color:#9CB8C2;line-height:1.6}
+""", sans=SANS, paper=PAPER, num=NUM)
+    ln = LINE_COLOR.get(nl, "#888")
+    body = f"""<div class="w"><div class="hd"><span>이룸 스튜디오</span><h1>{esc(b['name'])}</h1><em>{esc(ctx['today'])} 기준</em></div><div class="tl">
+<div class="st" style="color:{ln}"><i class="nd"></i><h2 style="color:#0B2E38">{esc(nn)}역에서 도보 {nm}분<u style="background:{ln}">{esc(nl)}</u></h2><div class="chips">{chips}</div></div>
+<div class="st" style="color:#0E8C8C"><i class="nd"></i><h2 style="color:#0B2E38">{esc(b['name'])} 도착</h2><img class="hero" src="{_uri(ctx, hero[0])}" alt=""><p class="intro">{'<br>'.join(esc(x) for x in b['intro'])}</p></div>
+<div class="st" style="color:#0E8C8C"><i class="nd"></i><h2 style="color:#0B2E38">지금 비어 있는 룸</h2><div class="box">{rooms_html}</div></div>
+<div class="st" style="color:#0E8C8C"><i class="nd"></i><h2 style="color:#0B2E38">룸 안에는</h2><ul class="lst">{lst(b['specs'])}</ul><div class="ph">{g1}</div></div>
+<div class="st" style="color:#0E8C8C"><i class="nd"></i><h2 style="color:#0B2E38">건물에는</h2><ul class="lst">{lst(b['facilities'])}</ul>{_map_note(ctx, 'map')}<div class="ph">{g2}</div></div>
+<div class="st" style="color:#0E8C8C"><i class="nd"></i><h2 style="color:#0B2E38">{esc(BC.BENEFIT_TITLE)}</h2><p class="bd">{esc(BC.BENEFIT_DESC)}</p>{ben}<p class="dep">{_deposit(ctx)}</p></div>
+<div class="st" style="color:#0B2E38"><i class="nd"></i><h2>문의</h2><div class="ct"><small>전화</small><b>{BC.PHONE}</b><small>카카오톡 ID</small><b>{BC.KAKAO}</b><p>{esc(BC.CONTACT_NOTE)}</p></div></div>
+</div></div>"""
+    return _page(css, body, "#C8D8DF")
+
+
+# ═════════════════════ 7. blocks · 컬러 블록 ═════════════════════
+# 전폭 색 띠를 쌓는 포스터형. 띠마다 색이 바뀌고 룸은 파스텔 타일, 사진은 흰 띠에 모은다.
+def blocks(ctx):
+    b, rooms = ctx["b"], ctx["rooms"]
+    hero = _hero(ctx)
+    rest = _rest(ctx, hero)
+    sts = "".join(f'<span class="pill"><i style="background:{LINE_COLOR.get(l, "#888")}"></i>{esc(n)}역<em>도보 {m}분</em></span>' for l, n, m in b["stations"])
+    pas = ["#FFE27A", "#BFEBD3", "#FFC9D6", "#CDE8F6"]
+    if rooms:
+        tiles = "".join(
+            f'<div class="tile" style="background:{pas[i % 4]}"><b>{_floor(r)} {_name(r)}</b><span>{_area(r)}㎡ · {_desc(r)}</span>'
+            f'<div class="pr">{_price(r)[0]}<small>{_price(r)[1]}</small></div></div>' for i, r in enumerate(rooms))
+        if len(rooms) % 2:
+            tiles = tiles[:tiles.rfind('<div class="tile"')] + tiles[tiles.rfind('<div class="tile"'):].replace('class="tile"', 'class="tile full"', 1)
+        rooms_html = f'<div class="tiles">{tiles}</div>'
+    else:
+        t, d, n = _occ(ctx)
+        rooms_html = f'<div class="oc"><b>{esc(t)}</b><p>{esc(d)}</p><small>{esc(n)}</small></div>'
+    ben = ""
+    for lab, val in b["benefits"]:
+        main, ex = _benefit(val)
+        ben += (f'<div class="bv"><span>{esc(lab)}</span><b>{esc(main)}</b>' + (f'<u>{esc(ex)}</u>' if ex else '') + '</div>')
+    lst = lambda L: "".join(f'<li><b>{esc(t)}</b><p>{esc(d)}</p></li>' for t, d in L)
+    css = T("""
+body{font-family:$sans;color:#14213D}
+.w{max-width:720px;margin:0 auto;background:#fff}
+.s{padding:44px 44px 48px}
+.s1{background:#FF5B3A;padding-top:34px}.s1 .top{display:flex;justify-content:space-between;font-size:16px;font-weight:700}.s1 .top span{font-weight:400}
+.s1 h1{font-family:$paper;font-weight:800;font-size:188px;letter-spacing:-.09em;line-height:1;margin:34px 0 30px -8px;color:#fff}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#fff;border-radius:99px;padding:9px 18px 9px 14px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:9px}.pill i{width:11px;height:11px;border-radius:50%}.pill em{font-style:normal;font-weight:400;font-size:14px;color:#5A6378}
+.hero{display:block;width:100%;height:440px;object-fit:cover}
+.s2{background:#CDE8F6}.s2 p{font-family:$paper;font-weight:700;font-size:25px;line-height:1.6;letter-spacing:-.04em;word-break:keep-all}
+.h{font-family:$paper;font-weight:800;font-size:40px;letter-spacing:-.06em;line-height:1.15;margin-bottom:6px}.sub{font-size:14px;color:#5A6378;margin-bottom:24px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{padding:24px 24px 20px;display:flex;flex-direction:column;min-height:206px}.tile.full{grid-column:span 2;min-height:170px}
+.tile b{font-family:$paper;font-weight:800;font-size:30px;letter-spacing:-.05em}.tile span{font-size:14px;line-height:1.5;margin-top:4px;color:#2B3858}
+.pr{margin-top:auto;padding-top:14px;font-family:$paper;font-weight:800;font-size:60px;letter-spacing:-.06em;line-height:1}.pr small{font-size:18px;margin-left:4px;letter-spacing:0}
+.oc{background:#FFE27A;padding:30px}.oc b{font-family:$paper;font-weight:800;font-size:28px;letter-spacing:-.05em}.oc p{margin:10px 0 8px;font-size:17px}.oc small{font-size:13.5px;color:#2B3858}
+.s3{padding:0}.s3 .gal{--gap:4px}
+.s4{background:#14213D;color:#fff}.s4 .h{color:#fff}.s4 .sub{color:#A9B4D0}
+.bv{display:flex;align-items:center;gap:14px;border-top:1px solid rgba(255,255,255,.22);padding:16px 0}.bv span{width:96px;font-size:15px;color:#A9B4D0}.bv b{font-family:$paper;font-weight:800;font-size:38px;letter-spacing:-.06em;color:#FFE27A}.bv u{text-decoration:none;font-size:13px;font-weight:800;background:#FFE27A;color:#14213D;border-radius:99px;padding:3px 12px;margin-left:auto}
+.cols{display:grid;grid-template-columns:1fr 1fr}.cols .s{padding:40px 30px 44px}.c1{background:#BFEBD3}.c2{background:#FFC9D6}
+.cols .h{font-size:28px}.lst{list-style:none;padding:0;margin-top:16px}.lst li{padding:11px 0;border-top:1px solid rgba(20,33,61,.18)}.lst b{font-size:15.5px;font-weight:800}.lst p{font-size:13px;line-height:1.55;color:#2B3858;margin-top:2px;word-break:keep-all}
+.map{font-size:13px;line-height:1.55;margin-top:12px;padding-top:12px;border-top:1px solid rgba(20,33,61,.18)}
+.s5{background:#FFE27A;padding:44px}.s5 .h{margin-bottom:12px}.s5 p{font-size:18px;line-height:1.7}.s5 b{font-family:$paper;font-weight:800;font-size:30px;letter-spacing:-.05em}
+.s6{background:#FF5B3A}.s6 .h{margin-bottom:18px}.s6 small{display:block;font-size:14px;font-weight:700}.s6 b{font-family:$num;font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1.15;display:block;margin-bottom:10px}.s6 p{font-size:14px;margin-top:8px;line-height:1.6}
+""", sans=SANS, paper=PAPER, num=NUM)
+    body = f"""<div class="w">
+<div class="s s1"><div class="top">이룸 스튜디오<span>{esc(ctx['today'])}</span></div><h1>{esc(b['name'])}</h1><div class="pills">{sts}</div></div>
+<img class="hero" src="{_uri(ctx, hero[0])}" alt="">
+<div class="s s2"><p>{'<br>'.join(esc(x) for x in b['intro'])}</p></div>
+<div class="s"><div class="h">지금 입실 가능한 룸</div><div class="sub">{esc(ctx['today'])} 기준</div>{rooms_html}</div>
+<div class="s3">{_gallery(ctx, rest) if rest else ''}</div>
+<div class="s s4"><div class="h">{esc(BC.BENEFIT_TITLE)}</div><div class="sub">{esc(BC.BENEFIT_DESC)}</div>{ben}</div>
+<div class="cols"><div class="s c1"><div class="h">룸 사양</div><ul class="lst">{lst(b['specs'])}</ul></div><div class="s c2"><div class="h">공용 시설</div><ul class="lst">{lst(b['facilities'])}</ul>{_map_note(ctx, 'map')}</div></div>
+<div class="s5"><div class="h">보증금</div><p>{_deposit(ctx)}</p></div>
+<div class="s s6"><div class="h">문의</div><small>전화</small><b>{BC.PHONE}</b><small>카카오톡 ID</small><b>{BC.KAKAO}</b><p>{esc(BC.CONTACT_NOTE)}</p></div></div>"""
+    return _page(css, body, "#14213D")
+
+
+# ═════════════════════ 8. vertical · 세로쓰기 ═════════════════════
+# 지점명과 섹션 이름을 세로쓰기로 세운 조용한 레이아웃. 먹색 + 주홍 한 점.
+def vertical(ctx):
+    b, rooms = ctx["b"], ctx["rooms"]
+    hero = _hero(ctx)
+    rest = _rest(ctx, hero)
+    sts = "".join(
+        f'<div class="sr"><i style="background:{LINE_COLOR.get(l, "#888")}"></i><b>{esc(n)}역</b><span>{esc(l)}</span><em>도보 {m}분</em></div>'
+        for l, n, m in b["stations"])
+    if rooms:
+        rr = "".join(
+            f'<div class="rr"><b>{_floor(r)} {_name(r)}</b><span>{_area(r)}㎡</span><p>{_desc(r)}</p>'
+            f'<div class="pr">{_price(r)[0]}<small>{_price(r)[1]}</small></div></div>' for r in rooms)
+        rooms_html = rr
+    else:
+        t, d, n = _occ(ctx)
+        rooms_html = f'<div class="oc"><b>{esc(t)}</b><p>{esc(d)}</p><small>{esc(n)}</small></div>'
+    ben = ""
+    for lab, val in b["benefits"]:
+        main, ex = _benefit(val)
+        ben += (f'<div class="bv"><span>{esc(lab)}</span><b>{esc(main)}</b>' + (f'<u>{esc(ex)}</u>' if ex else '') + '</div>')
+    lst = lambda L: "".join(f'<li><b>{esc(t)}</b><p>{esc(d)}</p></li>' for t, d in L)
+    k = (len(rest) + 1) // 2
+    g1 = _gallery(ctx, rest[:k]) if rest[:k] else ""
+    g2 = _gallery(ctx, rest[k:]) if rest[k:] else ""
+    css = T("""
+body{font-family:$kopub;color:#1C1C1C}
+.w{max-width:720px;margin:0 auto;background:#F2F2EF;padding:36px 40px 50px}
+.top{display:flex;justify-content:space-between;font-size:14px;color:#6A6A66}.top b{font-family:$kopubb;font-weight:400;color:#1C1C1C;font-size:15px}
+.hd{display:grid;grid-template-columns:190px 1fr;gap:26px;margin:30px 0 8px}
+.hd h1{font-family:$kopubb;font-weight:400;writing-mode:vertical-rl;font-size:168px;line-height:1;letter-spacing:-.05em;margin:0;color:#1C1C1C;justify-self:center}
+.hd img{display:block;width:100%;height:560px;object-fit:cover}
+.hd .in{grid-column:2}
+.intro{font-size:16.5px;line-height:1.85;word-break:keep-all;margin-top:18px;padding-left:2px}
+.sc{display:grid;grid-template-columns:64px 1fr;border-top:1px solid #1C1C1C;padding:30px 0 36px;margin-top:34px}
+.lab{writing-mode:vertical-rl;font-family:$kopubb;font-size:17px;letter-spacing:.35em;display:flex;align-items:center;gap:10px}.lab:before{content:"";width:7px;height:7px;border-radius:50%;background:#D9381E;flex:none}
+.sr{display:grid;grid-template-columns:14px 1fr auto auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #D6D6D1}.sr:first-child{padding-top:0}
+.sr i{width:11px;height:11px;border-radius:50%}.sr b{font-family:$kopubb;font-weight:400;font-size:20px}.sr span{font-size:13px;color:#6A6A66}.sr em{font-style:normal;font-size:14px;min-width:70px;text-align:right}
+.rr{display:grid;grid-template-columns:auto auto 1fr auto;gap:6px 16px;align-items:baseline;padding:20px 0;border-bottom:1px solid #D6D6D1}.rr:first-child{padding-top:0}
+.rr b{font-family:$kopubb;font-weight:400;font-size:21px}.rr span{font-size:14px;color:#6A6A66}.rr p{font-size:14px;color:#55554F;grid-column:1 / 4;grid-row:2}.rr .pr{grid-column:4;grid-row:1 / 3;align-self:center}
+.pr{font-family:$num;font-size:38px;font-weight:700;color:#D9381E;letter-spacing:-.02em;white-space:nowrap}.pr small{font-family:$kopub;font-size:13px;color:#1C1C1C;margin-left:3px;font-weight:400}
+.oc b{font-family:$kopubb;font-weight:400;font-size:22px}.oc p{margin:10px 0 6px;font-size:16px}.oc small{color:#6A6A66;font-size:13px}
+.ph .gal{--gap:6px}
+.pic{margin:34px 0 0}
+.bd{font-size:13.5px;color:#55554F;line-height:1.6;margin-bottom:14px}
+.bv{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:baseline;padding:13px 0;border-bottom:1px solid #D6D6D1}.bv span{font-size:14px;color:#55554F}.bv b{font-family:$kopubb;font-weight:400;font-size:26px;letter-spacing:-.04em}.bv u{text-decoration:none;font-size:12.5px;background:#D9381E;color:#fff;padding:3px 10px;border-radius:99px}
+.lst{list-style:none;padding:0}.lst li{padding:14px 0;border-bottom:1px solid #D6D6D1}.lst li:first-child{padding-top:0}.lst b{font-family:$kopubb;font-weight:400;font-size:17px}.lst p{font-size:14px;line-height:1.6;color:#55554F;margin-top:3px;word-break:keep-all}
+.map{margin-top:14px;font-size:14px;line-height:1.6;color:#55554F}
+.dep{font-size:18px;line-height:1.7}.dep b{font-family:$kopubb;font-weight:400;font-size:28px;color:#D9381E}
+.ct{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ct small{display:block;font-size:13px;color:#6A6A66}.ct b{font-family:$num;font-size:36px;font-weight:700;letter-spacing:-.02em}.ct p{grid-column:1 / 3;font-size:14px;color:#55554F}
+.last{border-bottom:1px solid #1C1C1C}
+""", kopub=KOPUB, kopubb=KOPUBB, num=NUM)
+    sec = lambda label, inner, extra="": f'<div class="sc {extra}"><div class="lab">{label}</div><div>{inner}</div></div>'
+    body = f"""<div class="w"><div class="top"><b>이룸 스튜디오</b><span>{esc(ctx['today'])}</span></div>
+<div class="hd"><h1>{esc(b['name'])}</h1><img src="{_uri(ctx, hero[0])}" alt=""><div class="in"><p class="intro">{'<br>'.join(esc(x) for x in b['intro'])}</p></div></div>
+{sec('위치', sts)}{sec('빈방', rooms_html)}
+{('<div class="ph">' + g1 + '</div>') if g1 else ''}
+{sec('혜택', f'<p class="bd">{esc(BC.BENEFIT_DESC)}</p>' + ben)}{sec('룸 사양', f'<ul class="lst">{lst(b["specs"])}</ul>')}
+{('<div class="ph">' + g2 + '</div>') if g2 else ''}
+{sec('공용 시설', f'<ul class="lst">{lst(b["facilities"])}</ul>' + _map_note(ctx, 'map'))}{sec('보증금', f'<p class="dep">{_deposit(ctx)}</p>')}
+{sec('문의', f'<div class="ct"><div><small>전화</small><b>{BC.PHONE}</b></div><div><small>카카오톡 ID</small><b>{BC.KAKAO}</b></div><p>{esc(BC.CONTACT_NOTE)}</p></div>', 'last')}</div>"""
+    return _page(css, body, "#DADAD5")
+
+
+THEMES = {"lookbook": lookbook, "bento": bento, "statement": statement, "gutter": gutter, "chat": chat,
+          "route": route, "blocks": blocks, "vertical": vertical}
 THEME_ORDER = list(THEMES)
 
 

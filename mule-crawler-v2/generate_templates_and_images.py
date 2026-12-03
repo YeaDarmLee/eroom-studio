@@ -57,7 +57,7 @@ if not os.path.exists(RESULT_DIR):
 API_BASE_URL = os.getenv("API_BASE_URL", "https://eroom-studio.co.kr")
 
 # ── 홍보 이미지 테마 (eroom_themes.py) ──
-# MULE_THEME=rotate(기본: 실행할 때마다 지점별로 5종 순환) | lookbook | bento | statement | gutter | chat | classic(예전 단일 템플릿)
+# MULE_THEME=rotate(기본: 실행할 때마다 지점별로 8종 순환) | lookbook | bento | statement | gutter | chat | route | blocks | vertical | classic(예전 단일 템플릿)
 import eroom_themes
 import branch_content as BC
 IMG_ROOT = next((d for d in (os.path.join(BUNDLE_DIR, "img"), os.path.join(BUNDLE_DIR, "..", "mule-crawler", "img")) if os.path.isdir(d)), os.path.join(BUNDLE_DIR, "img"))
