@@ -56,6 +56,34 @@ if not os.path.exists(RESULT_DIR):
 
 API_BASE_URL = os.getenv("API_BASE_URL", "https://eroom-studio.co.kr")
 
+# ── 홍보 이미지 테마 (eroom_themes.py) ──
+# MULE_THEME=rotate(기본: 실행할 때마다 지점별로 5종 순환) | lookbook | bento | statement | gutter | chat | classic(예전 단일 템플릿)
+import eroom_themes
+import branch_content as BC
+IMG_ROOT = next((d for d in (os.path.join(BUNDLE_DIR, "img"), os.path.join(BUNDLE_DIR, "..", "mule-crawler", "img")) if os.path.isdir(d)), os.path.join(BUNDLE_DIR, "img"))
+
+def pick_theme(branch):
+    mode = os.getenv("MULE_THEME", "rotate").strip().lower()
+    if mode == "classic" or mode in eroom_themes.THEMES:
+        return mode
+    if branch not in BC.BRANCH_ORDER:
+        return "classic"
+    path = os.path.join(USER_DIR, "theme_idx.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            state = json.load(f)
+    except Exception:
+        state = {}
+    n = state.get(branch, -1) + 1
+    state[branch] = n
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(state, f)
+    except Exception:
+        pass
+    order = eroom_themes.THEME_ORDER
+    return order[(n + BC.BRANCH_ORDER.index(branch)) % len(order)]
+
 # MULE_TARGET_BRANCHES 환경변수 로드 및 정제
 target_branches_env = os.getenv("MULE_TARGET_BRANCHES")
 if target_branches_env:
@@ -219,6 +247,15 @@ def build_templates():
             continue
         if not rooms:
             print(f"[{branch.upper()}] 빈방 없음 -> 건너뜁니다.")
+            continue
+
+        theme = pick_theme(branch)
+        if theme != "classic":
+            html = eroom_themes.render(theme, branch, today_str, rooms, None, IMG_ROOT)
+            with open(dest_path, 'w', encoding='utf-8') as f:
+                f.write(html)
+            print(f"[SUCCESS] HTML 생성 완료 ({theme}): {dest_path}")
+            generated_files[branch] = dest_path
             continue
 
         final_content = (template_content
