@@ -19,6 +19,9 @@ echo  [3/4] Build single standalone executable using PyInstaller...
 echo ===================================================
 pyinstaller --onefile ^
   --add-data "template;template" ^
+  --add-data "promo_templates.css;." ^
+  --add-data "../mule-crawler/img;img" ^
+  --add-data "../app/static/logo/eroom_logo_removebg.png;assets" ^
   --add-data ".env;." ^
   --exclude-module PyQt5 ^
   --exclude-module PyQt6 ^
