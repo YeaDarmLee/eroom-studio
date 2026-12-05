@@ -39,13 +39,20 @@ def main():
     except OSError:
         sys.exit("이미 scheduler가 실행 중입니다.")
 
-    log("scheduler 시작")
+    # --once: 작업 스케줄러가 6시간마다 깨워서 호출. 실행 후 종료(PC 절전은 bat이 처리)
+    once = "--once" in sys.argv
+    interval = INTERVAL - timedelta(minutes=30) if once else INTERVAL  # 직전 실행 소요시간만큼 오차 허용
+    tries = 0
+    log("scheduler 시작" + (" (once)" if once else ""))
     while True:
         st = load()
         now = datetime.now()
-        due = now - st.get("success", datetime.min) >= INTERVAL
+        due = now - st.get("success", datetime.min) >= interval
         cooled = now - st.get("attempt", datetime.min) >= RETRY
+        if once and (not due or tries >= 3):  # ponytail: 3회 실패하면 포기, 다음 6시간 주기에 재시도
+            break
         if due and cooled:
+            tries += 1
             log(f"실행 시작 (마지막 성공: {st.get('success', '없음')})")
             st["attempt"] = now
             save(st)
@@ -65,6 +72,7 @@ def main():
                 save(st)
             log(f"실행 종료 rc={rc}" + ("" if rc == 0 else f" -> {RETRY} 후 재시도"))
         time.sleep(CHECK_SEC)
+    log("scheduler 종료 (once)")
 
 
 if __name__ == "__main__":
