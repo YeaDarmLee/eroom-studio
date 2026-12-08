@@ -1,7 +1,8 @@
 """Run against an isolated in-memory DB; never starts the production scheduler."""
 import json
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from flask import Flask
@@ -141,6 +142,35 @@ class AdminTerminationApprovalTest(unittest.TestCase):
         db.session.expire_all()
         self.assertEqual(self.contract.end_date, target)
         self.assertEqual(self.contract.auto_extend_status, 'will_terminate')
+
+    def test_rent_sms_uses_only_due_dates_on_or_after_contract_start(self):
+        self.contract.status = 'active'
+        self.contract.start_date = date(2027, 1, 1)
+        self.contract.end_date = date(2027, 12, 31)
+        self.contract.payment_day = 1
+        self.contract.paid_months = []
+        db.session.commit()
+        payment_types = {'PAYMENT_REMINDER', 'PAYMENT_OVERDUE_STAGE1'}
+        cases = [
+            (datetime(2026, 12, 1, 9), 5, []),
+            (datetime(2026, 12, 6, 9), 5, []),
+            # This overdue offset reaches a pre-contract due date after move-in.
+            (datetime(2027, 1, 5, 9), 35, []),
+            (datetime(2027, 1, 1, 9), 5, [('PAYMENT_REMINDER', date(2027, 1, 1))]),
+            (datetime(2027, 1, 6, 9), 5, [('PAYMENT_OVERDUE_STAGE1', date(2027, 1, 1))]),
+        ]
+        for now, overdue_offset, expected in cases:
+            with self.subTest(now=now):
+                self.send_sms.reset_mock()
+                templates = {'PAYMENT_OVERDUE_STAGE1': SimpleNamespace(schedule_offset=overdue_offset)}
+                with patch('app.tasks.get_kst_now', return_value=now), patch(
+                    'app.utils.sms_service.sms_service.get_template', side_effect=templates.get,
+                ):
+                    process_daily_sms_tasks(self.app)
+                sent = [(args[1], kwargs['related_date'])
+                        for args, kwargs in self.send_sms.call_args_list
+                        if args[1] in payment_types]
+                self.assertEqual(sent, expected)
 
     def test_last_use_day_stays_occupied_then_expires_next_day(self):
         self.approve(termination_date=self.today.isoformat())

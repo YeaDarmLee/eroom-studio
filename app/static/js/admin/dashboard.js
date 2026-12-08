@@ -31,7 +31,10 @@ document.addEventListener('alpine:init', () => {
         init() {
             console.log('[Dashboard] init called. Current modal state:', this.isDashboardExpiringModalVisible);
             this.isDashboardExpiringModalVisible = false;
-            this.loadStats();
+            if (this.activeTab === 'dashboard') this.loadStats();
+            this.$watch('activeTab', tab => {
+                if (tab === 'dashboard') this.loadStats();
+            });
         },
 
         get currentStats() {

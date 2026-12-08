@@ -33,6 +33,10 @@ MULE_PW=여기에_비밀번호
 
 ## ▶️ 실행 방법
 
+`MULE_THEME=rotate`가 기본입니다. 각 지점은 패치베이 → 콘택트 시트 → 입실 티켓 → 레코드 슬리브 → 윈도 사인 순서로 사용하며, 이미지 캡처가 끝나면 다음 순서가 `promo_rotation.json`에 저장됩니다. 공실이 없는 지점은 기존과 같이 건너뜁니다. 각 이미지에는 `branch_content.py`의 지점별 소개, 교통, 시설, 보증금과 혜택, 사진을 사용합니다.
+
+한 가지 디자인으로 고정할 때는 `MULE_THEME`에 `01-patchbay`, `02-contact-sheet`, `03-ticket`, `04-record-sleeve`, `05-window-sign` 중 하나를 지정합니다.
+
 ```bash
 # 로그인 테스트
 python mule_login.py

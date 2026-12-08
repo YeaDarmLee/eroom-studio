@@ -87,9 +87,7 @@ def rent_period_filter(first, last):
                 or_(end > last, due_day <= extract('day', end)))
 
 
-def rent_amount(contract, month):
-    from app.models.custom_discount import CustomDiscount
-    discount = CustomDiscount.query.filter_by(contract_id=contract.id, target_month=month).first()
+def rent_amount(contract, discount):
     base = contract.price if contract.price is not None else (contract.room.price or 0)
     amount = discount.amount if discount else 0
     return {'base_amount': base, 'discount_amount': amount, 'amount_due': max(0, base - amount),

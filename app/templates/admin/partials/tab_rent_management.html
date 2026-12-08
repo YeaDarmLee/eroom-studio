@@ -258,6 +258,7 @@ document.addEventListener('alpine:init', () => {
         displayMonth: '',
         contracts: [],
         loading: false,
+        contractsRequest: null,
         // Filters
         filterBranch: 'all',
         filterPaymentStatus: 'all',
@@ -351,19 +352,30 @@ document.addEventListener('alpine:init', () => {
         },
 
         async loadContracts() {
+            this.contractsRequest?.abort();
+            const controller = new AbortController();
+            this.contractsRequest = controller;
+            this.contracts = [];
             this.loading = true;
             try {
                 const response = await fetch('/admin/api/rent-management-contracts?month=' + this.currentMonthStr, {
-                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+                    signal: controller.signal,
                 });
                 if (!response.ok) throw new Error('네트워크 오류');
-                this.contracts = await response.json();
+                const contracts = await response.json();
+                if (controller.signal.aborted) return;
+                this.contracts = contracts;
                 this.currentPage = 1; // reset page when loading new data
             } catch (e) {
+                if (controller.signal.aborted) return;
                 console.error(e);
                 window.showAlert?.('오류', '데이터를 불러오는데 실패했습니다.', 'error');
             } finally {
-                this.loading = false;
+                if (!controller.signal.aborted) {
+                    this.contractsRequest = null;
+                    this.loading = false;
+                }
             }
         },
 

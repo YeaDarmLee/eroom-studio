@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콘택트 시트 · 삼성점</title><style>* { box-sizing: border-box; }
+body { margin: 0; background: #ddd9d4; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+ul { list-style: none; padding: 0; }
+img { display: block; width: 100%; min-width: 0; object-fit: cover; }
+.poster {
+    --display: Paperlogy, 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    --body: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    --gutter: clamp(22px, 5.5vw, 44px);
+    width: min(100%, 760px);
+    margin-inline: auto;
+    font: 500 16px/1.55 var(--body);
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+}
+h1 { font: 900 clamp(48px, 12vw, 94px)/1.02 var(--display); letter-spacing: -.09em; }
+h1 span { display: block; margin-top: 12px; font-size: .38em; letter-spacing: -.05em; }
+h2 { font: 800 23px/1.3 var(--display); letter-spacing: -.04em; }
+.brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; margin-bottom: 12px; }
+.brand img { width: clamp(36px, 6vw, 44px); height: auto; flex: none; object-fit: contain; }
+.branch-intro { max-width: 42ch; margin-top: 14px; font-size: 15px; }
+.station { margin-bottom: 4px; font-weight: 800; }
+.availability-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 18px; }
+.availability-head h2 { font-size: clamp(28px, 5.5vw, 43px); }
+.availability-head div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; }
+.availability-head strong { font-size: 17px; }
+.availability-head time { font-size: 13px; }
+.rooms { margin-top: 16px; }
+.rooms li { min-width: 0; }
+.room-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; }
+.room-heading h3 { font: 900 clamp(23px, 4.6vw, 34px)/1.12 var(--display); letter-spacing: -.04em; }
+.room-heading span { font-weight: 700; font-size: 14px; }
+.room-details { margin-top: 8px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 7px 12px; }
+.room-details dt { font-size: 13px; }
+.room-details dd { font-weight: 800; font-variant-numeric: tabular-nums; }
+.room-details .price dd { font-size: clamp(19px, 3.9vw, 27px); line-height: 1.25; }
+.room-details small { font-size: .6em; margin-left: 2px; }
+.room-details .room-feature { grid-column: 1/-1; border-top: 1px solid var(--room-rule, #b5b1af); padding-top: 7px; }
+.room-feature dd { font-size: 15px; font-weight: 600; white-space: pre-line; }
+.conditions div, .reach { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.conditions div { margin-top: 8px; }
+.conditions dd { font-weight: 800; }
+.features { display: grid; gap: 9px; margin-top: 10px; font-size: 14px; }
+.features dt { font-weight: 800; }
+.features dd { margin-top: 2px; }
+.branch-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.branch-features h3 { font-size: 17px; }
+.map-note { grid-column: 1/-1; font-size: 14px; }
+.reach { margin-top: 10px; }
+.reach span, .reach strong { display: block; }
+.reach span { font-size: 13px; }
+.reach strong { font-size: clamp(16px, 4vw, 29px); line-height: 1.3; }
+.occupied { padding: 12px 0 4px; }
+.occupied strong { font-size: 23px; }
+.occupied p { margin-top: 4px; }
+
+/* Patchbay: a dark rack with one strip per available room. */
+.patchbay { color: #f3f7f4; background: #19282c; padding: var(--gutter); }
+.patchbay .console { border-bottom: 5px solid #feac71; padding-bottom: 22px; }
+.patchbay h1 span { color: #a9e5db; }
+.patchbay .signal { padding: 28px 0 22px; }
+.patchbay .rooms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.patchbay .rooms li { --room-rule: #6b878a; border: 1px solid #6b878a; background: #283a3e; padding: 13px 16px 16px; }
+.patchbay .rooms li::before { content: ''; display: block; width: 26px; height: 5px; border-radius: 4px; background: #a9e5db; margin-bottom: 12px; }
+.patchbay .price dd, .patchbay .availability-head strong { color: #feac71; }
+.patchbay .room-feature dd { color: #d5e7e4; }
+.patchbay .control { border-block: 1px solid #6b878a; padding: 18px 0; }
+.patchbay .control img { margin-top: 16px; aspect-ratio: 3 / 1; }
+.patchbay .channel, .patchbay footer { padding-top: 22px; }
+.patchbay footer { margin-top: 22px; border-top: 5px solid #feac71; }
+
+/* Contact sheet: space photos frame the listing. */
+.contact-sheet { color: #311e37; background: #f4e5f1; }
+.contact-sheet .mast { padding: 26px var(--gutter) 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; align-items: end; }
+.contact-sheet .brand { grid-column: 1/-1; margin: 0 0 6px; }
+.contact-sheet h1 { font-size: clamp(40px, 8.4vw, 68px); }
+.contact-sheet h1 span { font-size: .47em; }
+.contact-sheet .mast .branch-intro { margin-top: 0; }
+.contact-sheet .film { display: grid; grid-template-columns: 1fr 1fr; padding: 14px 14px 18px; gap: 9px; background: #311e37; }
+.contact-sheet .film img { aspect-ratio: 1.85; }
+.contact-sheet .caption, .contact-sheet .inventory, .contact-sheet footer { padding: 23px var(--gutter); }
+.contact-sheet .caption { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr; gap: 14px; align-items: start; }
+.contact-sheet .caption .branch-features, .contact-sheet .conditions div:first-child { margin-top: 0; }
+.contact-sheet .inventory { background: #fff8fc; }
+.contact-sheet .rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.contact-sheet .rooms li { --room-rule: #b898b1; background: #f4e5f1; border-top: 3px solid #74486c; padding: 13px; }
+.contact-sheet footer { background: #311e37; color: #fff8fc; }
+
+/* Ticket: the inquiry details sit on the detachable stub. */
+.ticket { color: #15342b; background: #d5ece2; padding: var(--gutter); }
+.ticket-stock { --paper: #fcfff7; --notch: #d5ece2; background: var(--paper); }
+.ticket .ticket-head { background: #15342b; color: #fcfff7; padding: 26px 26px 22px; }
+.ticket h1 { font-size: clamp(44px, 9vw, 80px); }
+.ticket .perforation { position: relative; padding: 20px 26px 24px; }
+.ticket .perforation + .perforation, .ticket .stub { border-top: 2px dashed #658276; background: #e9f6df; }
+.ticket footer::after, .ticket footer::before { content: ''; position: absolute; top: -12px; width: 22px; aspect-ratio: 1; border-radius: 50%; background: var(--notch); }
+.ticket footer::before { left: -11px; }
+.ticket footer::after { right: -11px; }
+.ticket .rooms li { border-top: 1px solid #adbfaf; padding: 13px 0; }
+.ticket .after { padding: 20px 26px; }
+.ticket .pair { display: grid; grid-template-columns: 1.45fr 1fr; gap: 6px; margin-top: 14px; }
+.ticket .pair img { height: clamp(110px, 27vw, 210px); }
+
+/* Record sleeve: the room photo forms the cover, with the disc peeking out. */
+.record-sleeve { color: #172e7a; background: #f9dc52; padding: var(--gutter); }
+.record-sleeve .sleeve { position: relative; isolation: isolate; padding: 0 21% 14px 0; }
+.record-sleeve .cover { background: #233d9b; color: #fff8dd; padding: clamp(14px, 4vw, 29px); }
+.record-sleeve h1 { font-size: clamp(45px, 10vw, 82px); }
+.record-sleeve .cover > img { aspect-ratio: 2.35; margin-top: 12px; }
+.record-sleeve .record {
+    position: absolute; z-index: -1; right: 0; top: 50%; width: 54%; aspect-ratio: 1;
+    transform: translateY(-50%); border-radius: 50%;
+    background: radial-gradient(circle, #f9dc52 0 17%, transparent 17.3%),
+        repeating-radial-gradient(circle, #162142 0 4px, #26355b 5px 6px, #162142 7px 9px);
+}
+.record-sleeve .liner { padding: 13px 0 18px; }
+.record-sleeve .liner img { margin-top: 16px; aspect-ratio: 3 / 1; }
+.record-sleeve .tracks { background: #fff6c9; padding: clamp(15px, 3.5vw, 25px); border: 2px solid #172e7a; }
+.record-sleeve .rooms li { padding: 12px 0; border-top: 1px solid #9296a2; }
+.record-sleeve footer { margin-top: 21px; }
+.record-sleeve footer h2 + .conditions { margin-bottom: 20px; }
+
+/* Window sign: the available room cards sit behind the storefront frame. */
+.window-sign { color: #671d31; background: #ffe0cc; text-align: center; padding: 29px var(--gutter) 0; }
+.window-sign h1 { font-size: clamp(54px, 13vw, 103px); }
+.window-sign h1 span { font-size: .46em; }
+.window-sign .branch-intro { margin-inline: auto; }
+.window-sign .sign-contact { background: #671d31; color: #fff5e8; padding: 20px var(--gutter); margin-inline: calc(-1 * var(--gutter)); }
+.window-sign .placard { background: #fff5e8; border: 3px solid #671d31; margin-top: 22px; }
+.window-sign .availability-head { display: grid; justify-content: center; background: #671d31; color: #fff5e8; padding: 14px 12px; }
+.window-sign .availability-head div { justify-content: center; }
+.window-sign .rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin: 0; padding: 12px; }
+.window-sign .rooms li { --room-rule: #c18587; padding: 14px 12px; border: 1px solid #c18587; }
+.window-sign .occupied { padding: 14px; }
+.window-sign .window { margin: 20px 0; }
+.window-sign .window > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 15px; }
+.window-sign .window img { aspect-ratio: 1.45; }
+.window-sign .branch-features { text-align: left; }
+.window-sign .end { border-top: 1px solid #c18587; padding: 17px 0 22px; }
+.window-sign .conditions div { text-align: left; grid-template-columns: minmax(75px, 1fr) 1.7fr; }
+
+@media (min-width: 551px) {
+    .ticket .rooms li, .record-sleeve .rooms li { display: grid; grid-template-columns: minmax(92px, .85fr) 3fr; gap: 12px; align-items: start; }
+    .ticket .room-details, .record-sleeve .room-details { margin: 0; grid-template-columns: minmax(115px, 1.2fr) minmax(65px, .65fr) 1.2fr; }
+    .ticket .room-feature, .record-sleeve .room-feature { grid-column: auto; border: 0; padding: 0; }
+}
+@media (max-width: 550px) {
+    .branch-features { grid-template-columns: 1fr; }
+    .patchbay .rooms, .window-sign .rooms { grid-template-columns: 1fr; }
+    .contact-sheet .mast { display: block; }
+    .contact-sheet .mast .branch-intro { margin-top: 12px; }
+    .contact-sheet .rooms { grid-template-columns: 1fr; }
+    .contact-sheet .caption { grid-template-columns: 1fr; }
+    .ticket .perforation, .ticket .ticket-head, .ticket .after { padding-left: 15px; padding-right: 15px; }
+}
+
+</style></head>
+<body><main class="poster contact-sheet">
+    <header class="mast"><p class="brand"><img src="file:///C:/workspace/Eroom-Studio/app/static/logo/eroom_logo_removebg.png" alt="" width="44" height="44">이룸 스튜디오</p><h1>삼성점<span>음악 연습실</span></h1><div class="branch-intro"><p class="station">9호선 삼성중앙역 도보 4분 · 9호선 봉은사역 도보 5분 · 2호선 삼성역 도보 10분</p><p>지상 3층의 밝고 쾌적한 공기 속에서 창작에 몰입해 보세요. 조용하고 아늑한 인테리어와 전문적인 이중 방음 설계로 나만의 온전한 음악 공간을 선사합니다.</p></div></header>
+    <div class="film" role="group" aria-label="지점 내부 사진"><img src="file:///C:/workspace/Eroom-Studio/mule-crawler/img/samsung/samsung3.jpg" alt="이룸 스튜디오 삼성점 내부 사진"><img src="file:///C:/workspace/Eroom-Studio/mule-crawler/img/samsung/samsung4.jpg" alt="이룸 스튜디오 삼성점 내부 사진"></div>
+    <section class="inventory vacancies"><header class="availability-head"><h2>입실 가능한 방</h2><div><strong>4개 방</strong><time datetime="2026-12-04">2026-12-04 기준</time></div></header><ul class="rooms"><li>
+        <header class="room-heading"><h3>9호</h3>
+            <span>3층</span>
+        </header>
+        <dl class="room-details">
+            <div class="price"><dt>월 사용료</dt><dd>460,000<small>원</small></dd></div>
+            <div class="area"><dt>면적</dt><dd>5.76㎡</dd></div>
+            <div class="room-feature"><dt>방 특징</dt><dd>기둥 있는 룸</dd></div>
+        </dl>
+    </li><li>
+        <header class="room-heading"><h3>13호</h3>
+            <span>3층</span>
+        </header>
+        <dl class="room-details">
+            <div class="price"><dt>월 사용료</dt><dd>460,000<small>원</small></dd></div>
+            <div class="area"><dt>면적</dt><dd>3.9㎡</dd></div>
+            <div class="room-feature"><dt>방 특징</dt><dd>창문 있는 룸</dd></div>
+        </dl>
+    </li><li>
+        <header class="room-heading"><h3>19호</h3>
+            <span>3층</span>
+        </header>
+        <dl class="room-details">
+            <div class="price"><dt>월 사용료</dt><dd>550,000<small>원</small></dd></div>
+            <div class="area"><dt>면적</dt><dd>5.94㎡</dd></div>
+            <div class="room-feature"><dt>방 특징</dt><dd>보컬 및 미디 작업 추천</dd></div>
+        </dl>
+    </li><li>
+        <header class="room-heading"><h3>21호</h3>
+            <span>4층</span>
+        </header>
+        <dl class="room-details">
+            <div class="price"><dt>월 사용료</dt><dd>480,000<small>원</small></dd></div>
+            <div class="area"><dt>면적</dt><dd>4.2㎡</dd></div>
+            <div class="room-feature"><dt>방 특징</dt><dd>개인 악기 연습 추천</dd></div>
+        </dl>
+    </li></ul></section>
+    <section class="caption"><h2>연습실 설비</h2><div class="branch-features"><div><h3>룸 사양</h3><dl class="features"><div><dt>쾌적한 지상층 위치</dt><dd>엘리베이터 상시 운행으로 무거운 장비 이동이 편리합니다.</dd></div><div><dt>디지털 도어락</dt><dd>각 방 비밀번호 설정으로 철저한 보안이 유지됩니다.</dd></div><div><dt>더블레이어 이중방음</dt><dd>방음벽과 차음 이중문 설계로 소음 간섭을 최소화했습니다.</dd></div><div><dt>환기 및 공기순환 시스템</dt><dd>상시 쾌적한 환기 및 지속적인 에어 순환 시스템을 가동합니다.</dd></div></dl></div><div><h3>공용 시설 및 주변</h3><dl class="features"><div><dt>온수 샤워 시설</dt><dd>24시간 온수가 나오는 깨끗한 샤워실을 항시 운영합니다.</dd></div><div><dt>24H 안심 CCTV</dt><dd>복도 상시 모니터링 및 방재 시스템으로 안전합니다.</dd></div><div><dt>추가인원 요금 ZERO</dt><dd>동반 작업자 입장이나 개인 레슨 추가금이 없습니다.</dd></div><div><dt>코엑스·현대백화점 인프라</dt><dd>코엑스, 현대백화점 등 최고의 문화·쇼핑·음식 인프라가 인접해 있습니다.</dd></div></dl></div></div></section>
+    <div class="film" role="group" aria-label="지점 내부 사진"><img src="file:///C:/workspace/Eroom-Studio/mule-crawler/img/samsung/samsung5.jpg" alt="이룸 스튜디오 삼성점 내부 사진"><img src="file:///C:/workspace/Eroom-Studio/mule-crawler/img/samsung/samsung6.jpg" alt="이룸 스튜디오 삼성점 내부 사진"></div>
+    <section class="caption"><h2>계약 조건</h2><dl class="conditions"><div><dt>보증금</dt><dd>30만 원</dd></div><div><dt>6개월 계약</dt><dd>매월 -3만 원</dd></div><div><dt>12개월 계약</dt><dd>매월 -5만 원 + 1달 무료</dd></div></dl></section>
+    <footer><h2>입실 문의</h2><div class="reach"><div><span>전화·문자</span><strong>010-9488-5093</strong></div><div><span>카카오톡 ID</span><strong>yhk5093</strong></div></div></footer></main></body>
+</html>

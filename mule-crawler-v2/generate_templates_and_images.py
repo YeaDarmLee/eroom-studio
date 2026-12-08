@@ -3,6 +3,8 @@ import json
 import urllib.request
 import urllib.error
 from datetime import datetime
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 
@@ -56,33 +58,47 @@ if not os.path.exists(RESULT_DIR):
 
 API_BASE_URL = os.getenv("API_BASE_URL", "https://eroom-studio.co.kr")
 
-# ── 홍보 이미지 테마 (eroom_themes.py) ──
-# MULE_THEME=rotate(기본: 실행할 때마다 지점별로 8종 순환) | lookbook | bento | statement | gutter | duet | route | invite | vertical | classic(예전 단일 템플릿)
+# MULE_THEME=rotate (기본 5종 순환), 신규/기존 테마 키, 또는 classic
 import eroom_themes
+import promo_templates
 import branch_content as BC
 IMG_ROOT = next((d for d in (os.path.join(BUNDLE_DIR, "img"), os.path.join(BUNDLE_DIR, "..", "mule-crawler", "img")) if os.path.isdir(d)), os.path.join(BUNDLE_DIR, "img"))
 
+
+def load_rotation():
+    path = Path(USER_DIR) / "promo_rotation.json"
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
 def pick_theme(branch):
     mode = os.getenv("MULE_THEME", "rotate").strip().lower()
-    if mode == "classic" or mode in eroom_themes.THEMES:
-        return mode
-    if branch not in BC.BRANCH_ORDER:
-        return "classic"
-    path = os.path.join(USER_DIR, "theme_idx.json")
+    if mode == "classic" or mode in promo_templates.THEMES or mode in eroom_themes.THEMES:
+        return mode, False
+    if branch not in BC.BRANCHES:
+        return "classic", False
+    order = promo_templates.THEME_ORDER
+    index = load_rotation().get(branch, 0)
+    return order[index % len(order) if type(index) is int and index >= 0 else 0], True
+
+
+def advance_rotation(branch, theme):
+    state = load_rotation()
+    order = promo_templates.THEME_ORDER
+    state[branch] = (order.index(theme) + 1) % len(order)
+    path = Path(USER_DIR) / "promo_rotation.json"
+    temporary = None
     try:
-        with open(path, encoding="utf-8") as f:
-            state = json.load(f)
-    except Exception:
-        state = {}
-    n = state.get(branch, -1) + 1
-    state[branch] = n
-    try:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(state, f)
-    except Exception:
-        pass
-    order = eroom_themes.THEME_ORDER
-    return order[(n + BC.BRANCH_ORDER.index(branch)) % len(order)]
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as out:
+            temporary = Path(out.name)
+            json.dump(state, out)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 # MULE_TARGET_BRANCHES 환경변수 로드 및 정제
 target_branches_env = os.getenv("MULE_TARGET_BRANCHES")
@@ -228,7 +244,8 @@ def generate_rooms_html(rooms):
 def build_templates():
     """지점별 HTML 템플릿을 API 기반으로 변환하여 생성합니다."""
     generated_files = {}
-    today_str = datetime.now().strftime("%y-%m-%d")
+    today = datetime.now()
+    today_str = today.strftime("%y-%m-%d")
     
     source_path = os.path.join(TEMPLATE_DIR, "source_template.html")
     with open(source_path, 'r', encoding='utf-8') as f:
@@ -249,13 +266,16 @@ def build_templates():
             print(f"[{branch.upper()}] 빈방 없음 -> 건너뜁니다.")
             continue
 
-        theme = pick_theme(branch)
+        theme, rotate = pick_theme(branch)
         if theme != "classic":
-            html = eroom_themes.render(theme, branch, today_str, rooms, None, IMG_ROOT)
+            if theme in promo_templates.THEMES:
+                html = promo_templates.render(theme, branch, today.date().isoformat(), rooms, img_root=IMG_ROOT)
+            else:
+                html = eroom_themes.render(theme, branch, today_str, rooms, None, IMG_ROOT)
             with open(dest_path, 'w', encoding='utf-8') as f:
                 f.write(html)
             print(f"[SUCCESS] HTML 생성 완료 ({theme}): {dest_path}")
-            generated_files[branch] = dest_path
+            generated_files[branch] = (dest_path, theme if rotate else None)
             continue
 
         final_content = (template_content
@@ -267,7 +287,7 @@ def build_templates():
             f.write(final_content)
 
         print(f"[SUCCESS] HTML 생성 완료: {dest_path}")
-        generated_files[branch] = dest_path
+        generated_files[branch] = (dest_path, None)
 
     return generated_files
 
@@ -311,7 +331,7 @@ def generate_images(generated_files):
             device_scale_factor=2
         )
         
-        for branch, html_path in generated_files.items():
+        for branch, (html_path, rotating_theme) in generated_files.items():
             img_filename = f"promo_{branch}.png"
             img_path = os.path.join(RESULT_DIR, img_filename)
             
@@ -327,6 +347,11 @@ def generate_images(generated_files):
             # full_page=True 옵션으로 720px 너비 컨테이너의 전체 높이에 맞추어 캡처
             page.screenshot(path=img_path, full_page=True)
             print(f"[{branch.upper()}] 캡처 완료: {img_path}")
+            if rotating_theme is not None:
+                try:
+                    advance_rotation(branch, rotating_theme)
+                except OSError as error:
+                    print(f"[WARNING] [{branch.upper()}] 테마 순환 저장 실패: {error}")
             
         browser.close()
     print("[FINISHED] 모든 지점 홍보 이미지가 성공적으로 재생성되었습니다!")

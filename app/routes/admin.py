@@ -1,10 +1,11 @@
 import re
 from flask import Blueprint, request, jsonify, current_app, render_template
 from app.extensions import db
-from app.models.contract import Contract, TermsDocument
+from app.models.contract import Contract, RentPaymentHistory, TermsDocument
 from app.models.user import User
 from app.models.branch import Branch, Room, BranchFloor, RoomImage, BranchImage
 from app.models.sms import SmsTemplate, SmsLog
+from app.models.custom_discount import CustomDiscount
 from app.utils.evidence import log_contract_status_change, ensure_private_dir
 from app.utils.sms_service import sms_service, SMS_VARIABLE_SCHEMA
 from app.utils.sms_service import sms_service, SMS_VARIABLE_SCHEMA
@@ -14,7 +15,7 @@ from app.models.request import Request
 from app.routes.auth import admin_required
 from app.utils.db_utils import db_retry
 from app.services.contract_mapping_service import ContractMappingService
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 from dateutil.relativedelta import relativedelta
 import json
 import os
@@ -24,8 +25,8 @@ from app.utils.sms_context import build_sms_context
 from functools import wraps
 from werkzeug.utils import secure_filename
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import joinedload
-from sqlalchemy import func, case
+from sqlalchemy.orm import contains_eager, joinedload
+from sqlalchemy import and_, func, case
 from app.utils.korean_utils import match_search_fields
 from app.utils.branch_utils import sort_branches, get_branch_sort_key
 from app.services.contract_rules import ensure_available, positive_int, month_range, rent_amount, parse_date, rent_period_filter
@@ -284,10 +285,20 @@ def rent_management(current_user):
     from flask import redirect
     return redirect('/admin#rent-management')
 
+def _paid_months(contract):
+    paid_months = contract.paid_months
+    if isinstance(paid_months, str):
+        try:
+            paid_months = json.loads(paid_months)
+        except ValueError:
+            return []
+    return list(paid_months) if isinstance(paid_months, (list, dict)) else []
+
+
 @admin_bp.route('/api/contracts/<int:id>/rent-payment', methods=['POST'])
 @admin_required
 def toggle_rent_payment(current_user, id):
-    contract = Contract.query.get_or_404(id)
+    contract = Contract.query.filter_by(id=id).with_for_update().first_or_404()
     data = request.get_json()
     month_str = data.get('month') # e.g., "2026-07"
     is_paid = data.get('is_paid', True)
@@ -295,69 +306,61 @@ def toggle_rent_payment(current_user, id):
     if not month_str:
         return jsonify({'error': 'Month is required'}), 400
     first, last = month_range(month_str)
-    if not Contract.query.filter(Contract.id == id, rent_period_filter(first, last)).first():
+    if not Contract.query.filter(Contract.id == id, rent_period_filter(first, last)).with_for_update().first():
         return jsonify({'error': '계약 기간에 해당하는 월만 납부 처리할 수 있습니다.'}), 400
     if not isinstance(is_paid, bool):
         return jsonify({'error': '납부 여부는 참/거짓 값이어야 합니다.'}), 400
         
-    paid_list = contract.paid_months or []
-    if isinstance(paid_list, str):
-        try:
-            paid_list = json.loads(paid_list)
-        except:
-            paid_list = []
-    
-    if not isinstance(paid_list, list):
-        paid_list = list(paid_list) if paid_list else []
-
-    if is_paid:
-        if month_str not in paid_list:
+    paid_list = _paid_months(contract)
+    if is_paid != (month_str in paid_list):
+        if is_paid:
             paid_list.append(month_str)
-    else:
-        if month_str in paid_list:
-            paid_list.remove(month_str)
-            
-    contract.paid_months = paid_list
-    
-    # JSON 컬럼 변경 감지 강제 트리거
-    from sqlalchemy.orm.attributes import flag_modified
-    flag_modified(contract, 'paid_months')
-    
-    db.session.commit()
+        else:
+            paid_list = [month for month in paid_list if month != month_str]
+
+        contract.paid_months = paid_list
+        db.session.add(RentPaymentHistory(
+            contract_id=contract.id,
+            month=month_str,
+            is_paid=is_paid,
+            admin_id=current_user.id,
+            admin_name=current_user.name,
+        ))
+        db.session.commit()
     
     return jsonify({'message': 'Payment status updated', 'paid_months': paid_list})
+
+def _monthly_rent_contracts(first, last):
+    return db.session.query(Contract, CustomDiscount).join(Contract.room).outerjoin(
+        CustomDiscount,
+        and_(CustomDiscount.contract_id == Contract.id, CustomDiscount.target_month == first.strftime('%Y-%m')),
+    ).filter(
+        rent_period_filter(first, last),
+        Room.room_type != 'time_based',
+    ).options(
+        joinedload(Contract.user),
+        contains_eager(Contract.room).joinedload(Room.branch),
+    ).all()
+
 
 @admin_bp.route('/api/rent-management-contracts', methods=['GET'])
 @admin_required
 def get_rent_management_contracts(current_user):
     first, last = month_range(request.args.get('month'))
-    month = first.strftime('%Y-%m')
-    active_contracts = Contract.query.filter(rent_period_filter(first, last)).join(Room).filter(Room.room_type != 'time_based').options(
-        joinedload(Contract.user),
-        joinedload(Contract.room).joinedload(Room.branch)
-    ).all()
     
     result = []
-    for c in active_contracts:
+    for c, discount in _monthly_rent_contracts(first, last):
         user_info = c.get_user_info()
-        paid_list = c.paid_months or []
-        if isinstance(paid_list, str):
-            try:
-                paid_list = json.loads(paid_list)
-            except:
-                paid_list = []
-        if not isinstance(paid_list, list):
-            paid_list = list(paid_list) if paid_list else []
-                
+        amounts = rent_amount(c, discount)
         result.append({
             'id': c.id,
             'user_name': user_info['name'] or '알 수 없음',
             'branch_name': c.room.branch.name if c.room and c.room.branch else '알 수 없음',
             'room_name': c.room.name if c.room else '알 수 없음',
-            'price': rent_amount(c, month)['amount_due'],
-            **rent_amount(c, month),
+            'price': amounts['amount_due'],
+            **amounts,
             'payment_day': c.payment_day,
-            'paid_months': paid_list,
+            'paid_months': _paid_months(c),
             'start_date': c.start_date.strftime('%Y-%m-%d') if c.start_date else '',
             'end_date': c.end_date.strftime('%Y-%m-%d') if c.end_date else ''
         })
@@ -441,6 +444,8 @@ def get_contract_detail(current_user, id):
     """Get single contract details"""
     c = Contract.query.get_or_404(id)
     user_info = c.get_user_info()
+    payments = RentPaymentHistory.query.filter_by(contract_id=id).order_by(RentPaymentHistory.id.desc()).all()
+    logged_months = {payment.month for payment in payments}
     
     # 이력 조회
     from app.models.contract import ContractStatusHistory
@@ -487,7 +492,21 @@ def get_contract_detail(current_user, id):
         'signed_at': c.signed_at.strftime('%Y-%m-%d %H:%M') if c.signed_at else None,
         'has_signature': bool(c.signature_data),
         'tax_invoice_requested': c.tax_invoice_requested,
-        'history': history_list
+        'history': history_list,
+        'rent_payment_history': [
+            {
+                'id': payment.id,
+                'month': payment.month,
+                'is_paid': payment.is_paid,
+                'admin_id': payment.admin_id,
+                'admin_name': payment.admin_name,
+                'changed_at': payment.changed_at.replace(tzinfo=timezone.utc).isoformat(),
+            }
+            for payment in payments
+        ],
+        'legacy_paid_months': sorted({
+            month for month in _paid_months(c) if isinstance(month, str) and month not in logged_months
+        }, reverse=True),
     }
     
     return jsonify(contract_data)
@@ -695,32 +714,22 @@ def update_contract(current_user, id):
 def get_monthly_payments(current_user):
     """Get active contracts grouped by payment day"""
     first, last = month_range(request.args.get('month'))
-    active_contracts = Contract.query.filter(rent_period_filter(first, last)).join(Room).filter(Room.room_type != 'time_based').all()
     
     day1 = []
     day15 = []
     others = []
     
-    for c in active_contracts:
+    for c, discount in _monthly_rent_contracts(first, last):
         user_info = c.get_user_info()
-        
-        paid_list = c.paid_months or []
-        if isinstance(paid_list, str):
-            try:
-                paid_list = json.loads(paid_list)
-            except:
-                paid_list = []
-        if not isinstance(paid_list, list):
-            paid_list = list(paid_list) if paid_list else []
 
         item = {
             'id': c.id,
             'user_name': user_info['name'] or c.temp_user_name or '알 수 없음',
             'room_name': c.room.name if c.room else '알 수 없음',
             'branch_name': c.room.branch.name if c.room and c.room.branch else '알 수 없음',
-            'price': rent_amount(c, first.strftime('%Y-%m'))['amount_due'],
+            'price': rent_amount(c, discount)['amount_due'],
             'payment_day': c.payment_day,
-            'paid_months': paid_list,
+            'paid_months': _paid_months(c),
             'user_phone': user_info.get('phone') or '',
             'start_date': c.start_date.strftime('%Y-%m-%d') if c.start_date else '',
             'end_date': c.end_date.strftime('%Y-%m-%d') if c.end_date else ''
@@ -2245,8 +2254,6 @@ def send_manual_sms(current_user):
 # ============================================================
 # 특정 월 추가 할인 (Custom Discount) API
 # ============================================================
-from app.models.custom_discount import CustomDiscount
-
 @admin_bp.route('/api/contracts/<int:contract_id>/custom-discounts', methods=['GET'])
 @admin_required
 def get_custom_discounts(current_user, contract_id):

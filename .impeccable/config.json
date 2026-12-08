@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "app/templates/public/public_floor_plan_component.html"
+        ],
+        "createdAt": "2026-11-22T10:20:20.899Z",
+        "reason": "Alpine :src binding on floor plan img, not a broken image (agent triage, pre-existing)"
+      }
+    ]
+  }
+}

@@ -258,3 +258,15 @@ class ContractStatusHistory(db.Model):
     def __repr__(self):
         return f'<StatusHistory {self.contract_id}: {self.old_status} -> {self.new_status}>'
 
+
+class RentPaymentHistory(db.Model):
+    __tablename__ = 'rent_payment_history'
+
+    id = db.Column(db.Integer, primary_key=True)
+    contract_id = db.Column(db.Integer, db.ForeignKey('contracts.id'), nullable=False, index=True)
+    month = db.Column(db.String(7), nullable=False)
+    is_paid = db.Column(db.Boolean, nullable=False)
+    admin_id = db.Column(db.Integer, nullable=False)
+    admin_name = db.Column(db.String(64))
+    changed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+

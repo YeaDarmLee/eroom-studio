@@ -247,6 +247,80 @@ class SiteFlowFixesTest(unittest.TestCase):
         self.assertEqual(len(rows),1);self.assertEqual(rows[0]['price'],400000)
         self.assertEqual(self.client.get('/admin/api/rent-management-contracts?month=2027-03',headers=self.a).json,[])
 
+    def test_rent_lists_use_one_query_for_contracts_and_monthly_discounts(self):
+        from sqlalchemy import event
+        from app.models.custom_discount import CustomDiscount
+
+        contracts = [self.contract() for _ in range(20)]
+        discounted_id = contracts[0].id
+        db.session.add_all([
+            CustomDiscount(contract_id=discounted_id, target_month='2026-12', amount=100000, reason='12월 할인'),
+            CustomDiscount(contract_id=discounted_id, target_month='2027-01', amount=300000, reason='1월 할인'),
+        ])
+        db.session.commit()
+        statements = []
+
+        def record_statement(connection, cursor, statement, parameters, context, executemany):
+            statements.append(statement)
+
+        event.listen(db.engine, 'before_cursor_execute', record_statement)
+        try:
+            for endpoint in ('rent-management-contracts', 'monthly-payments'):
+                with self.subTest(endpoint=endpoint):
+                    db.session.expire_all()
+                    statements.clear()
+                    response = self.client.get(f'/admin/api/{endpoint}?month=2026-12', headers=self.a)
+                    self.assertEqual(response.status_code, 200)
+                    rows = response.json if endpoint == 'rent-management-contracts' else response.json['day1']
+                    self.assertEqual(len(rows), 20)
+                    prices = {row['id']: row['price'] for row in rows}
+                    self.assertEqual(prices.pop(discounted_id), 400000)
+                    self.assertEqual(set(prices.values()), {500000})
+                    rent_queries = [sql for sql in statements if 'FROM contracts' in sql]
+                    self.assertEqual(len(rent_queries), 1)
+                    self.assertIn('JOIN custom_discounts', rent_queries[0])
+                    self.assertLessEqual(len(statements), 2)  # Includes administrator lookup.
+        finally:
+            event.remove(db.engine, 'before_cursor_execute', record_statement)
+
+    def test_rent_payment_history_records_only_changes_and_preserves_legacy_checks(self):
+        contract = self.contract(paid_months=json.dumps(['2026-12']))
+        detail_url = f'/admin/api/contracts/{contract.id}'
+        detail = self.client.get(detail_url, headers=self.a).json
+        self.assertEqual(detail['legacy_paid_months'], ['2026-12'])
+        self.assertEqual(detail['rent_payment_history'], [])
+        self.assertEqual(self.client.get(detail_url, headers=self.u).status_code, 403)
+
+        other_admin = User(name='두 번째 관리자', role='admin')
+        db.session.add(other_admin)
+        db.session.commit()
+        other_headers = {'Authorization': 'Bearer ' + AuthService.generate_token(other_admin.id)}
+        payment_url = detail_url + '/rent-payment'
+        self.assertEqual(self.client.post(payment_url, headers=self.a, json={
+            'month': '2027-02', 'is_paid': True,
+        }).status_code, 400)
+        for is_paid, headers, expected in (
+            (True, self.a, ['2026-12', '2027-01']),
+            (True, other_headers, ['2026-12', '2027-01']),
+            (False, other_headers, ['2026-12']),
+        ):
+            response = self.client.post(payment_url, headers=headers, json={
+                'month': '2027-01', 'is_paid': is_paid,
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json['paid_months'], expected)
+
+        self.admin.name = '변경된 관리자 이름'
+        db.session.commit()
+        detail = self.client.get(detail_url, headers=self.a).json
+        self.assertEqual(detail['legacy_paid_months'], ['2026-12'])
+        entries = detail['rent_payment_history']
+        self.assertEqual(
+            [(entry['month'], entry['is_paid'], entry['admin_id'], entry['admin_name']) for entry in entries],
+            [('2027-01', False, other_admin.id, '두 번째 관리자'), ('2027-01', True, self.admin.id, '관리자')],
+        )
+        self.assertTrue(all(datetime.fromisoformat(entry['changed_at']).utcoffset() == timedelta(0) for entry in entries))
+
     def test_legacy_terminated_contract_is_not_billable(self):
         c = self.contract(status='terminated', end_date=date(2099, 12, 31),
                           paid_months=['2026-12'])

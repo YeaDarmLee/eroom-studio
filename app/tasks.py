@@ -101,6 +101,7 @@ def process_daily_sms_tasks(app):
         
         reminder_contracts = Contract.query.filter(
             Contract.status == 'active',
+            Contract.start_date <= target_payment_date,
             Contract.payment_day == target_payment_date.day
         ).all()
         
@@ -150,6 +151,7 @@ def process_daily_sms_tasks(app):
         
         overdue1_contracts = Contract.query.filter(
             Contract.status == 'active',
+            Contract.start_date <= target_overdue1_date,
             Contract.payment_day == target_overdue1_date.day
         ).all()
         

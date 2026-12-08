@@ -89,7 +89,7 @@ if (!window.getBranchSortIndex) {
     </div>
 
     <!-- Reservations & Payments Section -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden" x-init="fetchMonthlyPayments()"
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
         x-data="{ 
             currentSubTab: 'monthly',
             monthlyPayments: { day1: [], day15: [], others: [] },
@@ -165,11 +165,19 @@ if (!window.getBranchSortIndex) {
                 return result;
             },
 
+            init() {
+                if (this.activeTab === 'dashboard') this.fetchMonthlyPayments();
+                this.$watch('activeTab', tab => {
+                    if (tab === 'dashboard' && this.currentSubTab === 'monthly') this.fetchMonthlyPayments();
+                });
+            },
+
             async fetchMonthlyPayments() {
                 try {
                     const response = await fetch('/admin/api/monthly-payments', {
                         headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
                     });
+                    if (!response.ok) throw new Error('월별 납부 정보를 불러오지 못했습니다.');
                     this.monthlyPayments = await response.json();
                     
                     // Extract unique branches from all lists

@@ -17,6 +17,7 @@ document.addEventListener('alpine:init', () => {
 
         // Detailed Modal state
         detailModalOpen: false,
+        detailRequestId: 0,
         selectedContract: null,
         terminationDate: '',
         terminationModalOpen: false,
@@ -388,6 +389,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async openDetailModal(contract) {
+            const requestId = ++this.detailRequestId;
             // 먼저 목록 데이터로 모달을 열어 즉각적인 UI 반응을 제공
             this.selectedContract = { ...contract, history: [] };
             this.terminationDate = contract.termination_effective_date || contract.end_date || '';
@@ -399,14 +401,27 @@ document.addEventListener('alpine:init', () => {
                 const response = await fetch(`/admin/api/contracts/${contract.id}`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
-                if (response.ok) {
-                    const detail = await response.json();
+                if (!response.ok) throw new Error('Contract detail request failed: ' + response.status);
+                const detail = await response.json();
+                if (requestId === this.detailRequestId && this.detailModalOpen && this.selectedContract?.id === contract.id) {
+                    detail.rent_payment_history ??= null;
                     this.selectedContract = detail;
                     this.terminationDate = detail.termination_effective_date || detail.end_date || '';
                 }
             } catch (error) {
+                if (requestId === this.detailRequestId && this.detailModalOpen && this.selectedContract?.id === contract.id) {
+                    this.selectedContract.rent_payment_history = null;
+                }
                 console.error('Error loading contract detail:', error);
             }
+        },
+
+        formatRentPaymentTime(value) {
+            return new Intl.DateTimeFormat('ko-KR', {
+                timeZone: 'Asia/Seoul',
+                dateStyle: 'medium',
+                timeStyle: 'medium',
+            }).format(new Date(value));
         },
 
         openCustomDiscountModal(contract) {
