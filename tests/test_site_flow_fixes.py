@@ -197,6 +197,23 @@ class SiteFlowFixesTest(unittest.TestCase):
         self.assertEqual(self.apply().status_code,201)
         self.assertEqual(self.client.get(f'/api/public/rooms/{self.room.id}').json['status'],'reserved')
 
+    def test_admin_contract_application_time_survives_approval(self):
+        application = self.apply()
+        self.assertEqual(application.status_code, 201)
+        contract = db.session.get(Contract, application.json['id'])
+        contract.status = 'active'
+        manual = self.contract()
+
+        response = self.client.get('/admin/api/contracts', headers=self.a)
+        self.assertEqual(response.status_code, 200)
+        contracts = {row['id']: row for row in response.json}
+        self.assertEqual(contracts[contract.id]['status'], 'active')
+        self.assertEqual(
+            contracts[contract.id]['applied_at'],
+            contract.consented_at.replace(tzinfo=timezone.utc).isoformat(),
+        )
+        self.assertIsNone(contracts[manual.id]['applied_at'])
+
     def test_hourly_price_derived_from_times_and_all_snapshots_agree(self):
         r=self.apply(room_id=self.hourly.id,start_time='09:00',end_time='12:00',hours=0)
         self.assertEqual(r.status_code,201)

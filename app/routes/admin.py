@@ -424,6 +424,7 @@ def get_contracts(current_user):
             'termination_effective_date': c.termination_effective_date.strftime('%Y-%m-%d') if c.termination_effective_date else None,
             'termination_settlement': c.termination_settlement,
             'created_at': c.created_at.strftime('%Y-%m-%d %H:%M') if c.created_at else '',
+            'applied_at': c.consented_at.replace(tzinfo=timezone.utc).isoformat() if c.consented_at else None,
             'signed_at': c.signed_at.strftime('%Y-%m-%d %H:%M') if c.signed_at else None,
             'has_signature': bool(c.signature_data)
         }

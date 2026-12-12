@@ -254,6 +254,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             if (status === 'all') return list.length;
+            if (status === 'new') return list.filter(c => this.isNewContract(c)).length;
             if (status === 'expiring_soon') {
                 return list.filter(c => this.isExpiringSoon(c)).length;
             }
@@ -264,6 +265,12 @@ document.addEventListener('alpine:init', () => {
                 return list.filter(c => c.status === 'active' || c.status === 'waiting_signature').length;
             }
             return list.filter(c => c.status === status).length;
+        },
+
+        isNewContract(contract) {
+            if (contract.status === 'cancelled' || !contract.applied_at) return false;
+            const elapsed = Date.now() - Date.parse(contract.applied_at);
+            return elapsed >= 0 && elapsed <= 14 * 24 * 60 * 60 * 1000;
         },
 
         isExpiringSoon(contract) {
@@ -296,7 +303,9 @@ document.addEventListener('alpine:init', () => {
 
             // Status Filter
             if (this.filterStatus !== 'all') {
-                if (this.filterStatus === 'expiring_soon') {
+                if (this.filterStatus === 'new') {
+                    list = list.filter(c => this.isNewContract(c));
+                } else if (this.filterStatus === 'expiring_soon') {
                     list = list.filter(c => this.isExpiringSoon(c));
                 } else if (this.filterStatus === 'auto_extend_waiting') {
                     list = list.filter(c => c.status === 'active' && c.auto_extend_status === 'notified');
