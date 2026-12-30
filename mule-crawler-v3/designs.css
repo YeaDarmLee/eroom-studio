@@ -1,0 +1,336 @@
+.alt {
+  --ink: var(--brand);
+  --soft: var(--paper);
+  color: var(--fg);
+}
+.wave {
+  --base: white;
+  --brand: #144ae1;
+  --paper: #e6efff;
+  --accent: #83f7f4;
+  --fg: #111c3c;
+  --night: #102245;
+}
+.ticket {
+  --base: #fff9ea;
+  --brand: #b52614;
+  --paper: #ffe2c5;
+  --accent: #ffb59e;
+  --fg: #311911;
+  --night: #381e1c;
+}
+.forest {
+  --base: #fbf8ec;
+  --brand: #145649;
+  --paper: #deecda;
+  --accent: #c1e9ae;
+  --fg: #143e37;
+  --night: #103731;
+}
+.tape {
+  --base: #211939;
+  --brand: #d2bbff;
+  --paper: #ece4ff;
+  --accent: #c8b2ff;
+  --fg: #fffaf6;
+  --night: #17122c;
+}
+.alt header {
+  border-color: currentColor;
+  height: 68px;
+}
+.alt .intro h1 {
+  font-size: 63px;
+  font-weight: 840;
+  margin: 0;
+}
+.alt .intro .wind {
+  margin-top: 10px;
+  font-size: 26px;
+  background: var(--accent);
+  color: var(--night);
+}
+.alt main {
+  margin: 0;
+  background: var(--base);
+  color: var(--fg);
+  padding: 21px 32px 0;
+  --ink: var(--brand);
+}
+.alt .label {
+  padding-bottom: 12px;
+}
+.alt section {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+}
+.alt strong {
+  font-weight: 770;
+}
+.alt .offer,
+.alt .semester {
+  margin: 0 -32px;
+  border: none;
+  border-radius: 0;
+}
+.alt .offer,
+.alt .second {
+  background: var(--paper);
+  color: var(--night);
+}
+.alt .offer div + div {
+  border-color: currentColor;
+}
+.alt .offer:before,
+.alt .offer:after {
+  display: none;
+}
+.alt .semester,
+.alt footer,
+.alt .plan {
+  background: var(--night);
+  color: white;
+  border-color: var(--night);
+}
+.alt .semester span {
+  color: var(--night);
+  background: var(--accent);
+}
+.alt .semester mark,
+.alt footer h3 {
+  color: var(--accent);
+}
+.alt .plan [fill="#f5c78b"] {
+  fill: var(--accent);
+}
+.alt .plan [stroke="#f5c78b"] {
+  stroke: var(--accent);
+}
+.alt .key i:first-child {
+  background: var(--accent);
+}
+.alt .features svg {
+  color: var(--brand);
+}
+.alt .second svg {
+  color: var(--night);
+}
+.alt .features div {
+  border: 0;
+}
+.alt .out {
+  border-color: var(--base);
+}
+.wave header,
+.wave .intro {
+  background: var(--brand);
+  color: white;
+}
+.wave header {
+  margin: 0;
+  padding: 0 32px;
+  border-color: #ffffff55;
+}
+.wave .eq {
+  position: absolute;
+  right: 19px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 238px;
+  fill: var(--accent);
+}
+.wave .rooms section {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.wave .rooms .price strong {
+  font-size: 58px;
+  font-weight: 900;
+}
+.wave .rooms section > div:first-child {
+  display: block;
+}
+.wave .rooms small {
+  font-size: 19px;
+}
+.wave .semester {
+  background: var(--brand);
+}
+.ticket .intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 32px 0;
+}
+.ticket .intro h1 {
+  font-size: 43px;
+}
+.ticket .intro .wind {
+  margin: 0;
+  background: var(--brand);
+  color: white;
+}
+.total {
+  width: 100%;
+  background: var(--brand);
+  color: #fff9ea;
+  font-weight: 680;
+  padding: 19px 25px 12px;
+  font-size: 24px;
+  position: relative;
+  mask:
+    radial-gradient(circle at left center, transparent 10px, black 11px)
+      left/51% 100% no-repeat,
+    radial-gradient(circle at right center, transparent 10px, black 11px)
+      right/51% 100% no-repeat;
+}
+.total b {
+  font-size: 96px;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.total span {
+  font-size: 53px;
+  margin-left: 6px;
+}
+.total:after {
+  content: "";
+  position: absolute;
+  right: 25px;
+  top: 19px;
+  bottom: 19px;
+  width: 66px;
+  background: repeating-linear-gradient(
+    #fff9ea 0 2px,
+    transparent 2px 5px,
+    #fff9ea 5px 10px,
+    transparent 10px 14px
+  );
+}
+.ticket main {
+  padding-top: 10px;
+}
+.ticket .rooms section {
+  border-bottom: 2px dashed var(--brand);
+}
+.ticket .semester {
+  background: var(--brand);
+  --accent: #fff2a6;
+}
+.forest .intro {
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.cover {
+  width: 600px;
+  height: 204px;
+  margin: 0 -32px 22px;
+  object-fit: cover;
+}
+.forest .intro h1 {
+  font-size: 44px;
+  font-weight: 680;
+}
+.forest .intro .wind {
+  margin: 0;
+}
+.forest.multi .rooms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.forest.multi section,
+.tape section {
+  background: var(--paper);
+  padding: 15px;
+  border: 0;
+  color: var(--night);
+}
+.forest.multi .rooms section,
+.forest.multi .rooms section > div:first-child {
+  display: block;
+}
+.forest.multi section:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+  display: flex;
+}
+.forest.multi .price {
+  margin-top: 8px;
+}
+.forest .semester {
+  background: var(--brand);
+}
+.forest .gallery {
+  margin: 0 16px 22px;
+}
+.forest .gallery img {
+  min-width: 0;
+  flex: 1;
+}
+.tape .intro {
+  padding: 38px 32px;
+}
+.cassette {
+  position: absolute;
+  right: 23px;
+  top: 50%;
+  transform: translateY(-50%) rotate(9deg);
+  width: 210px;
+}
+.tape .intro .wind {
+  background: #ffd677;
+}
+.tape main {
+  padding-top: 0;
+}
+.tape .label {
+  border: none;
+  color: var(--brand);
+}
+.tape section {
+  border-radius: 14px;
+  margin-bottom: 8px;
+}
+.tape .price {
+  color: #5535a3;
+}
+.tape .offer {
+  background: var(--accent);
+}
+.tape .semester {
+  --accent: #ffda7c;
+}
+.tape article h3,
+.tape .roomphotos {
+  color: var(--brand);
+}
+
+.offer.special div {
+  width: 100%;
+}
+.offer.special b,
+.semester.special mark {
+  font-size: 44px;
+  letter-spacing: -0.035em;
+}
+.semester.special div {
+  font-size: 21px;
+  margin-top: 8px;
+}
+.semester.special b {
+  margin-top: 0;
+}
+.total.special b {
+  display: block;
+  font-size: 62px;
+  line-height: 1.15;
+}
+.total.special div:last-child {
+  font-size: 30px;
+  font-weight: 800;
+}
